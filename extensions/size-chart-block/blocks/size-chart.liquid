@@ -1,0 +1,728 @@
+{% comment %}
+  Size Chart App — Professional Edition
+  Themes : classic | dark | minimal | bold | elegant
+  Button : filled | outlined | ghost | pill
+  Extras : CM ↔ Inches toggle, focus-trap, smooth animations
+{% endcomment %}
+
+<div
+  class="sca-block"
+  data-product-id="{{ product.id }}"
+  data-product-tags="{{ product.tags | join: ',' }}"
+  data-btn-text="{{ block.settings.button_text | default: 'View Size Chart' }}"
+  data-theme="{{ block.settings.table_style | default: 'classic' }}"
+  data-accent="{{ block.settings.accent_color | default: '#7c3aed' }}"
+  data-unit-toggle="{{ block.settings.show_unit_toggle | default: false }}"
+  {{ block.shopify_attributes }}
+>
+  <button
+    class="sca-trigger sca-trigger--{{ block.settings.button_style | default: 'filled' }}"
+    type="button"
+    style="--sca-btn-bg:{{ block.settings.button_background | default: '#000000' }};--sca-btn-color:{{ block.settings.button_text_color | default: '#ffffff' }};"
+    aria-label="{{ block.settings.button_text | default: 'View Size Chart' }}"
+  >
+    <svg class="sca-trigger-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="1"/>
+      <line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>
+      <line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+    </svg>
+    {{ block.settings.button_text | default: 'View Size Chart' }}
+  </button>
+</div>
+
+<style>
+/* ==========================================================
+   Size Chart App — Scoped Styles  (prefix: sca-)
+   ========================================================== */
+
+.sca-block { margin: 14px 0; }
+
+/* ── Trigger Button ── */
+.sca-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 20px;
+  background: var(--sca-btn-bg, #000);
+  color: var(--sca-btn-color, #fff);
+  border: 2px solid var(--sca-btn-bg, #000);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1;
+  transition: opacity .2s, transform .15s;
+  text-transform: none;
+  white-space: nowrap;
+}
+.sca-trigger:hover  { opacity: .82; }
+.sca-trigger:active { transform: scale(.97); }
+.sca-trigger:disabled { opacity: .5; cursor: wait; }
+.sca-trigger-icon { flex-shrink: 0; }
+
+.sca-trigger--outlined {
+  background: transparent;
+  color: var(--sca-btn-bg, #000);
+}
+.sca-trigger--outlined:hover {
+  background: var(--sca-btn-bg, #000);
+  color: var(--sca-btn-color, #fff);
+  opacity: 1;
+}
+
+.sca-trigger--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sca-btn-bg, #000);
+  padding-left: 2px;
+  padding-right: 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  letter-spacing: 0;
+}
+.sca-trigger--ghost:hover { opacity: .65; }
+
+.sca-trigger--pill {
+  border-radius: 999px;
+  padding: 11px 26px;
+}
+
+/* ── Overlay ── */
+.sca-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.52);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 99998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+.sca-overlay.sca-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Modal shell ── */
+.sca-modal {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow: hidden;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(22px) scale(.975);
+  transition: transform .32s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 30px 80px rgba(0,0,0,.22), 0 8px 24px rgba(0,0,0,.14);
+}
+.sca-overlay.sca-open .sca-modal {
+  transform: translateY(0) scale(1);
+}
+
+/* ── Header ── */
+.sca-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  flex-shrink: 0;
+  gap: 12px;
+}
+.sca-header-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.sca-header-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.sca-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sca-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  font-size: 22px;
+  line-height: 1;
+  transition: background .15s, color .15s;
+  font-family: inherit;
+}
+
+/* ── Body ── */
+.sca-body {
+  overflow-y: auto;
+  padding: 20px 24px 26px;
+  flex: 1;
+}
+.sca-body::-webkit-scrollbar { width: 5px; }
+.sca-body::-webkit-scrollbar-track { background: transparent; }
+.sca-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,.14); border-radius: 10px; }
+
+.sca-description {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0 0 18px;
+  padding: 11px 15px;
+  border-radius: 8px;
+  border-left: 3px solid currentColor;
+}
+
+/* ── Unit Toggle ── */
+.sca-unit-toggle {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+}
+.sca-unit-btn {
+  padding: 6px 16px;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: .07em;
+  transition: background .15s, color .15s;
+  font-family: inherit;
+  line-height: 1;
+}
+.sca-unit-btn.sca-active { background: #111; color: #fff; }
+
+/* ── Table ── */
+.sca-table-wrap { overflow-x: auto; border-radius: 8px; }
+.sca-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 280px;
+}
+.sca-table th, .sca-table td {
+  padding: 11px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+.sca-table th {
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* ── Footer ── */
+.sca-footer {
+  padding: 11px 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sca-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sca-powered {
+  font-size: 11px;
+  opacity: .35;
+  letter-spacing: .03em;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   THEME — 1 · Classic
+   ============================================================ */
+.sca-modal--classic { background: #fff; }
+.sca-modal--classic .sca-header { background: #fff; border-bottom: 1px solid #efefef; }
+.sca-modal--classic .sca-header-icon { background: #f4f4f5; }
+.sca-modal--classic .sca-header-icon svg { color: #52525b; }
+.sca-modal--classic .sca-title { color: #111; }
+.sca-modal--classic .sca-close { color: #a1a1aa; }
+.sca-modal--classic .sca-close:hover { background: #f4f4f5; color: #111; }
+.sca-modal--classic .sca-body { background: #fff; }
+.sca-modal--classic .sca-description { background: #f9fafb; color: #374151; border-color: #d1d5db; }
+.sca-modal--classic .sca-table th { background: #f9fafb; color: #374151; border: 1px solid #e5e7eb; }
+.sca-modal--classic .sca-table td { color: #111; border: 1px solid #e5e7eb; }
+.sca-modal--classic .sca-table tbody tr:hover td { background: #f9fafb; }
+.sca-modal--classic .sca-footer { background: #fafafa; border-top: 1px solid #efefef; }
+.sca-modal--classic .sca-badge { background: #f4f4f5; color: #374151; border-color: #e5e7eb; }
+
+/* ============================================================
+   THEME — 2 · Dark  (GitHub-style)
+   ============================================================ */
+.sca-modal--dark { background: #0d1117; }
+.sca-modal--dark .sca-header { background: #161b22; border-bottom: 1px solid #30363d; }
+.sca-modal--dark .sca-header-icon { background: #21262d; }
+.sca-modal--dark .sca-header-icon svg { color: #58a6ff; }
+.sca-modal--dark .sca-title { color: #e6edf3; }
+.sca-modal--dark .sca-close { color: #8b949e; }
+.sca-modal--dark .sca-close:hover { background: #21262d; color: #e6edf3; }
+.sca-modal--dark .sca-body { background: #0d1117; }
+.sca-modal--dark .sca-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); }
+.sca-modal--dark .sca-description { background: #161b22; color: #8b949e; border-color: #388bfd; }
+.sca-modal--dark .sca-table-wrap { border: 1px solid #30363d; overflow: hidden; }
+.sca-modal--dark .sca-table th { background: #161b22; color: #8b949e; border: none; border-bottom: 1px solid #30363d; }
+.sca-modal--dark .sca-table td { color: #e6edf3; border: none; border-bottom: 1px solid #21262d; }
+.sca-modal--dark .sca-table tbody tr:last-child td { border-bottom: none; }
+.sca-modal--dark .sca-table tbody tr:hover td { background: #161b22; }
+.sca-modal--dark .sca-footer { background: #161b22; border-top: 1px solid #30363d; }
+.sca-modal--dark .sca-badge { background: #21262d; color: #8b949e; border-color: #30363d; }
+.sca-modal--dark .sca-unit-toggle { border-color: #30363d; }
+.sca-modal--dark .sca-unit-btn { color: #8b949e; }
+.sca-modal--dark .sca-unit-btn.sca-active { background: #58a6ff; color: #0d1117; }
+
+/* ============================================================
+   THEME — 3 · Minimal  (stark typography)
+   ============================================================ */
+.sca-modal--minimal { background: #fff; border-radius: 2px; box-shadow: 0 4px 40px rgba(0,0,0,.1); }
+.sca-modal--minimal .sca-header { background: #fff; border-bottom: 2px solid #000; padding: 22px 28px; }
+.sca-modal--minimal .sca-header-icon { display: none; }
+.sca-modal--minimal .sca-title { color: #000; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.sca-modal--minimal .sca-close { color: #000; border: 1.5px solid #000; border-radius: 0; width: 30px; height: 30px; font-size: 17px; }
+.sca-modal--minimal .sca-close:hover { background: #000; color: #fff; }
+.sca-modal--minimal .sca-body { background: #fff; padding: 20px 28px 28px; }
+.sca-modal--minimal .sca-description { background: transparent; border-left: 2px solid #000; color: #555; border-radius: 0; padding: 8px 12px; }
+.sca-modal--minimal .sca-table-wrap { border: none; border-radius: 0; }
+.sca-modal--minimal .sca-table th { background: transparent; color: #000; border: none; border-bottom: 2px solid #000; font-size: 10px; letter-spacing: .12em; padding: 9px 14px; }
+.sca-modal--minimal .sca-table td { border: none; border-bottom: 1px solid #e0e0e0; color: #000; }
+.sca-modal--minimal .sca-table tbody tr:nth-child(even) td { background: transparent; }
+.sca-modal--minimal .sca-table tbody tr:hover td { background: #f5f5f5; }
+.sca-modal--minimal .sca-footer { border-top: 1px solid #e0e0e0; background: #fff; }
+.sca-modal--minimal .sca-badge { background: transparent; color: #000; border-color: #000; border-radius: 0; }
+.sca-modal--minimal .sca-unit-toggle { border-color: #000; border-radius: 0; }
+.sca-modal--minimal .sca-unit-btn { color: #000; }
+.sca-modal--minimal .sca-unit-btn.sca-active { background: #000; color: #fff; }
+
+/* ============================================================
+   THEME — 4 · Bold  (accent-color header)
+   ============================================================ */
+.sca-modal--bold { background: #fff; }
+.sca-modal--bold .sca-header { background: var(--sca-accent-color, #7c3aed); border-bottom: none; padding: 22px 24px; }
+.sca-modal--bold .sca-header-icon { background: rgba(255,255,255,.18); }
+.sca-modal--bold .sca-header-icon svg { color: #fff; }
+.sca-modal--bold .sca-title { color: #fff; font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.sca-modal--bold .sca-close { color: rgba(255,255,255,.7); }
+.sca-modal--bold .sca-close:hover { background: rgba(255,255,255,.18); color: #fff; }
+.sca-modal--bold .sca-body { background: #fff; }
+.sca-modal--bold .sca-description { background: #faf5ff; color: #6b21a8; border-color: var(--sca-accent-color, #7c3aed); }
+.sca-modal--bold .sca-table-wrap { border: 2px solid var(--sca-accent-color, #7c3aed); overflow: hidden; }
+.sca-modal--bold .sca-table th { background: var(--sca-accent-color, #7c3aed); color: #fff; border: none; border-right: 1px solid rgba(255,255,255,.2); }
+.sca-modal--bold .sca-table td { border: none; border-bottom: 1px solid #f0e9ff; border-right: 1px solid #f0e9ff; color: #374151; }
+.sca-modal--bold .sca-table tbody tr:nth-child(even) td { background: #faf5ff; }
+.sca-modal--bold .sca-table tbody tr:hover td { background: #f3e8ff; }
+.sca-modal--bold .sca-footer { background: #faf5ff; border-top: 1px solid #e9d5ff; }
+.sca-modal--bold .sca-badge { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
+.sca-modal--bold .sca-unit-btn.sca-active { background: var(--sca-accent-color, #7c3aed); color: #fff; }
+
+/* ============================================================
+   THEME — 5 · Elegant  (warm & refined)
+   ============================================================ */
+.sca-modal--elegant { background: #faf8f5; }
+.sca-modal--elegant .sca-header { background: #faf8f5; border-bottom: 1px solid #e3d9cb; padding: 22px 28px; }
+.sca-modal--elegant .sca-header-icon { background: #f0e9df; }
+.sca-modal--elegant .sca-header-icon svg { color: #8b6f47; }
+.sca-modal--elegant .sca-title { color: #2c1a0e; font-size: 18px; font-weight: 400; letter-spacing: .04em; font-style: italic; }
+.sca-modal--elegant .sca-close { color: #a0845c; }
+.sca-modal--elegant .sca-close:hover { background: #f0e9df; color: #2c1a0e; }
+.sca-modal--elegant .sca-body { background: #faf8f5; padding: 20px 28px 28px; }
+.sca-modal--elegant .sca-description { background: #f5ede4; color: #6b4f30; border-color: #c9a87c; font-style: italic; }
+.sca-modal--elegant .sca-table-wrap { border: 1px solid #e3d9cb; overflow: hidden; }
+.sca-modal--elegant .sca-table th { background: #2c1a0e; color: #f5ede4; border: none; border-right: 1px solid rgba(255,255,255,.1); font-weight: 500; letter-spacing: .06em; }
+.sca-modal--elegant .sca-table td { border: none; border-bottom: 1px solid #e3d9cb; color: #2c1a0e; }
+.sca-modal--elegant .sca-table tbody tr:nth-child(even) td { background: #f5ede4; }
+.sca-modal--elegant .sca-table tbody tr:hover td { background: #ede6db; }
+.sca-modal--elegant .sca-footer { background: #f5ede4; border-top: 1px solid #e3d9cb; }
+.sca-modal--elegant .sca-badge { background: #f0e9df; color: #8b6f47; border-color: #c9a87c; }
+.sca-modal--elegant .sca-unit-btn.sca-active { background: #2c1a0e; color: #faf8f5; }
+
+/* ── Mobile bottom-sheet ── */
+@media (max-width: 520px) {
+  .sca-overlay { align-items: flex-end; padding: 0; }
+  .sca-modal   { border-radius: 20px 20px 0 0; max-height: 92vh; max-width: 100%; }
+  .sca-overlay.sca-open .sca-modal         { transform: translateY(0); }
+  .sca-overlay:not(.sca-open) .sca-modal   { transform: translateY(100%); }
+  .sca-header  { padding: 18px 20px; }
+  .sca-body    { padding: 16px 20px 24px; }
+  .sca-footer  { padding: 10px 20px; }
+}
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── helpers ── */
+  function h(tag, attrs, children) {
+    var e = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === 'style' && typeof attrs[k] === 'object') {
+          Object.assign(e.style, attrs[k]);
+        } else {
+          e.setAttribute(k, attrs[k]);
+        }
+      });
+    }
+    if (children) {
+      (Array.isArray(children) ? children : [children]).forEach(function (c) {
+        if (c == null) return;
+        e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+      });
+    }
+    return e;
+  }
+
+  var TABLE_ICON =
+    '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="3" y="3" width="18" height="18" rx="1"/>' +
+    '<line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>' +
+    '<line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>' +
+    '</svg>';
+
+  function spinnerSVG() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '15'); svg.setAttribute('height', '15');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2.5');
+    svg.style.cssText = 'animation:sca-spin .65s linear infinite;display:block;';
+    var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx','12'); c.setAttribute('cy','12'); c.setAttribute('r','10');
+    c.setAttribute('stroke-dasharray','32'); c.setAttribute('stroke-dashoffset','10');
+    svg.appendChild(c);
+    if (!document.getElementById('sca-keyframes')) {
+      var s = document.createElement('style');
+      s.id = 'sca-keyframes';
+      s.textContent = '@keyframes sca-spin{to{transform:rotate(360deg)}}';
+      document.head.appendChild(s);
+    }
+    return svg;
+  }
+
+  function buildTable(chart, unit) {
+    if (!chart.table || !chart.table.columns) return document.createTextNode('');
+    var cols = chart.table.columns;
+    var rows = chart.table.rows || [];
+
+    var table = h('table', { class: 'sca-table' });
+    var thead = h('thead');
+    var htr   = h('tr');
+    cols.forEach(function (c) { htr.appendChild(h('th', {}, c)); });
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    var tbody = h('tbody');
+    rows.forEach(function (row) {
+      var tr = h('tr');
+      cols.forEach(function (col) {
+        var raw = row[col] !== undefined ? String(row[col]) : '';
+        var display = raw;
+        if (unit === 'in') {
+          var num = parseFloat(raw.replace(/[^0-9.]/g, ''));
+          if (!isNaN(num)) {
+            display = (num / 2.54).toFixed(1) + '"';
+          }
+        }
+        tr.appendChild(h('td', {}, display));
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    return table;
+  }
+
+  function showToast(msg) {
+    var t = h('div', {
+      style: {
+        position: 'fixed', bottom: '20px', left: '50%',
+        transform: 'translateX(-50%)',
+        background: '#111', color: '#fff', padding: '10px 20px',
+        borderRadius: '8px', fontSize: '13px', zIndex: '99999',
+        pointerEvents: 'none', transition: 'opacity .3s', opacity: '1',
+        fontFamily: 'inherit', letterSpacing: '.02em', whiteSpace: 'nowrap'
+      }
+    }, msg);
+    document.body.appendChild(t);
+    setTimeout(function () {
+      t.style.opacity = '0';
+      setTimeout(function () { t.remove(); }, 350);
+    }, 3000);
+  }
+
+  /* ── Init ── */
+  function init() {
+    var block = document.querySelector('.sca-block');
+    if (!block) return;
+    var trigger = block.querySelector('.sca-trigger');
+    if (!trigger) return;
+
+    var productId  = block.getAttribute('data-product-id') || '';
+    var tagsStr    = block.getAttribute('data-product-tags') || '';
+    var btnText    = block.getAttribute('data-btn-text') || 'View Size Chart';
+    var theme      = block.getAttribute('data-theme') || 'classic';
+    var accent     = block.getAttribute('data-accent') || '#7c3aed';
+    var showToggle = block.getAttribute('data-unit-toggle') === 'true';
+
+    var cachedChart  = null;
+    var activeOverlay = null;
+
+    trigger.addEventListener('click', function () {
+      if (cachedChart) { open(cachedChart); return; }
+
+      trigger.innerHTML = '';
+      trigger.appendChild(spinnerSVG());
+      trigger.disabled = true;
+
+      var params = new URLSearchParams({ productId: productId, tags: tagsStr });
+      fetch('/apps/size-chart?' + params.toString())
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (d) {
+          restoreBtn();
+          if (d.success && d.chart) { cachedChart = d.chart; open(d.chart); }
+          else showToast('No size chart found for this product.');
+        })
+        .catch(function (e) {
+          console.warn('[SizeChartApp]', e);
+          restoreBtn();
+          showToast('Could not load size chart. Please try again.');
+        });
+    });
+
+    function restoreBtn() {
+      trigger.innerHTML = TABLE_ICON + ' ' + btnText;
+      trigger.disabled = false;
+    }
+
+    function open(chart) {
+      if (activeOverlay) { activeOverlay.remove(); }
+
+      /* overlay */
+      var overlay = h('div', {
+        class: 'sca-overlay',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-label': chart.title
+      });
+      activeOverlay = overlay;
+
+      /* modal */
+      var modal = h('div', { class: 'sca-modal sca-modal--' + theme });
+      if (theme === 'bold') {
+        modal.style.setProperty('--sca-accent-color', accent);
+      }
+
+      /* header */
+      var iconWrap = h('div', { class: 'sca-header-icon' });
+      iconWrap.innerHTML = TABLE_ICON;
+
+      var title   = h('h2', { class: 'sca-title' }, chart.title);
+      var hLeft   = h('div', { class: 'sca-header-left' }, [iconWrap, title]);
+      var closeBtn = h('button', { class: 'sca-close', type: 'button', 'aria-label': 'Close size chart' }, '×');
+      var header  = h('div', { class: 'sca-header' }, [hLeft, closeBtn]);
+
+      /* body */
+      var body = h('div', { class: 'sca-body' });
+
+      if (chart.description) {
+        body.appendChild(h('p', { class: 'sca-description' }, chart.description));
+      }
+
+      var currentUnit = 'cm';
+
+      if (showToggle) {
+        var btnCm = h('button', { class: 'sca-unit-btn sca-active', type: 'button' }, 'CM');
+        var btnIn = h('button', { class: 'sca-unit-btn', type: 'button' }, 'INCHES');
+        body.appendChild(h('div', { class: 'sca-unit-toggle' }, [btnCm, btnIn]));
+
+        btnCm.addEventListener('click', function () {
+          currentUnit = 'cm';
+          btnCm.classList.add('sca-active'); btnIn.classList.remove('sca-active');
+          refreshTable();
+        });
+        btnIn.addEventListener('click', function () {
+          currentUnit = 'in';
+          btnIn.classList.add('sca-active'); btnCm.classList.remove('sca-active');
+          refreshTable();
+        });
+      }
+
+      var tableWrap = h('div', { class: 'sca-table-wrap' });
+      tableWrap.appendChild(buildTable(chart, currentUnit));
+      body.appendChild(tableWrap);
+
+      function refreshTable() {
+        tableWrap.innerHTML = '';
+        tableWrap.appendChild(buildTable(chart, currentUnit));
+      }
+
+      /* footer */
+      var condLabel = chart.conditionType === 'ALL'
+        ? 'All Products'
+        : 'Tag: ' + (chart.tagValue || '');
+      var footer = h('div', { class: 'sca-footer' }, [
+        h('span', { class: 'sca-badge' }, condLabel),
+        h('span', { class: 'sca-powered' }, 'Size Chart App')
+      ]);
+
+      modal.appendChild(header);
+      modal.appendChild(body);
+      modal.appendChild(footer);
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+
+      requestAnimationFrame(function () { overlay.classList.add('sca-open'); });
+      document.body.style.overflow = 'hidden';
+      setTimeout(function () { closeBtn.focus(); }, 60);
+
+      /* close logic */
+      function close() {
+        overlay.classList.remove('sca-open');
+        document.body.style.overflow = '';
+        document.removeEventListener('keydown', onKey);
+        setTimeout(function () {
+          if (overlay.parentNode) overlay.remove();
+          if (activeOverlay === overlay) activeOverlay = null;
+        }, 300);
+      }
+
+      closeBtn.addEventListener('click', close);
+      overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+
+      function onKey(e) {
+        if (e.key === 'Escape') { close(); return; }
+        if (e.key === 'Tab') {
+          var els = Array.from(modal.querySelectorAll(
+            'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          ));
+          if (!els.length) return;
+          var first = els[0], last = els[els.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault(); last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault(); first.focus();
+          }
+        }
+      }
+      document.addEventListener('keydown', onKey);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Size Chart",
+  "target": "section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "— Button"
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button label",
+      "default": "View Size Chart"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "default": "filled",
+      "options": [
+        { "value": "filled",   "label": "Filled" },
+        { "value": "outlined", "label": "Outlined" },
+        { "value": "ghost",    "label": "Ghost / Text link" },
+        { "value": "pill",     "label": "Pill" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "button_background",
+      "label": "Button color",
+      "default": "#000000"
+    },
+    {
+      "type": "color",
+      "id": "button_text_color",
+      "label": "Button text color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "paragraph",
+      "content": "— Modal Theme"
+    },
+    {
+      "type": "select",
+      "id": "table_style",
+      "label": "Modal theme",
+      "default": "classic",
+      "options": [
+        { "value": "classic",  "label": "Classic — Clean white" },
+        { "value": "dark",     "label": "Dark — GitHub-style" },
+        { "value": "minimal",  "label": "Minimal — Stark & typographic" },
+        { "value": "bold",     "label": "Bold — Color accent header" },
+        { "value": "elegant",  "label": "Elegant — Warm & refined" }
+      ]
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent color (for Bold theme)",
+      "default": "#7c3aed"
+    },
+    {
+      "type": "paragraph",
+      "content": "— Options"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_unit_toggle",
+      "label": "Show CM / Inches toggle",
+      "default": false,
+      "info": "Converts numeric values from cm to inches automatically"
+    }
+  ]
+}
+{% endschema %}

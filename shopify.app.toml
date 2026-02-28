@@ -1,0 +1,29 @@
+client_id = "aad47887e8923eb50f875afa48fbf100"
+name = "size-chart-app"
+application_url = "https://placeholder.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2026-04"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
+
+[access_scopes]
+scopes = "write_products"
+
+[auth]
+redirect_urls = ["https://placeholder.com/api/auth"]
+
+[app_proxy]
+url = "https://placeholder.com/api/size-chart"
+subpath = "size-chart"
+prefix = "apps"

@@ -1,0 +1,54 @@
+// Prisma schema for Size Chart App
+// Documentation: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Shopify session data
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+/// Size Chart model for MVP
+/// Supports condition-based visibility (ALL products or by TAG)
+model SizeChart {
+  id            String   @id @default(cuid())
+  shop          String   // Shopify shop domain
+  title         String   // e.g., "Men's Clothing Sizes"
+  description   String? // Optional description
+  table         Json     // Size chart table structure (rows/columns)
+  
+  /// Visibility condition: "ALL" for all products or "TAG" for specific tag
+  conditionType String   @default("ALL") // "ALL" | "TAG"
+  
+  /// Tag value - required if conditionType is "TAG", nullable for "ALL"
+  tagValue      String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([shop])
+  @@index([shop, conditionType])
+}
